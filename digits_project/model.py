@@ -1,5 +1,6 @@
 from sklearn.datasets import load_digits
 import numpy as np
+import os
 
 digits = load_digits()
 
@@ -25,4 +26,13 @@ def neighbours(picture,k=3):
     distances = ((X_train - picture) ** 2).sum(axis= 1)
     return np.argsort(distances)[:k]
 
+def teach(picture,label):
+    global X_train, y_train
+    X_train = np.vstack([X_train,picture])
+    y_train = np.append(y_train,label)
+    np.savez("own.npz",X=X_train, y=y_train)
 
+
+if os.path.exists("own.npz"):
+    saved = np.load("own.npz")
+    X_train,y_train = saved["X"],saved["y"]

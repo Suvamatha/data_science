@@ -7,11 +7,14 @@
   button { font-size: 18px; padding: 8px 20px; margin: 8px; }
 </style>
 <h1>Draw a digit (0-9)</h1>
+<a href="/dashboard">Model dashboard</a><br>
 <canvas id="c" width="280" height="280"></canvas><br>
 <button id="predict">Predict</button>
 <button id="clear">Clear</button>
 <h2 id="result"></h2>
 <div id="near"></div>
+<p>Correct digit: <input id="label" type="number" min="0" max="9">
+<button id="teach">Teach</button></p>
 <script>
   const c = document.getElementById("c");
   const ctx = c.getContext("2d");
@@ -63,5 +66,18 @@
       });
       near.appendChild(s);
     });
+  };
+  document.getElementById("teach").onclick = async () => {
+    const label = document.getElementById("label").value;
+    if (label === "") return;
+    const data = ctx.getImageData(0, 0, 280, 280).data;
+    const pixels = [];
+    for (let i = 0; i < data.length; i += 4) pixels.push(data[i]);
+    const res = await fetch("/teach", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pixels, label })
+    });
+    result.textContent = (await res.json()).message;
   };
 </script>
