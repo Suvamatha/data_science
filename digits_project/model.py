@@ -21,4 +21,8 @@ def predict(picture,k=3):
     votes = np.bincount(y_train[nearest],minlength=10)
     return np.argmax(votes)
 
+def neighbours(picture,k=3):
+    distances = ((X_train - picture) ** 2).sum(axis= 1)
+    return np.argsort(distances)[:k]
+
 
