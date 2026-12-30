@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Dashboard</title>
+
+    <style>
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin: 20px auto;
+            background: white;
+        }
+
+        td, th {
+            border: 1px solid #ccc;
+            width: 35px;
+            height: 35px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #eeeeee;
+        }
+
+        .correct {
+            background-color: #b7e4c7;
+        }
+
+        .wrong {
+            background-color: #f4b6b6;
+        }
+
+        .zero {
+            background-color: white;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 20px;
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Model Dashboard</h1>
+
+    <p>
+        Training pictures: {{ train }}
+        ({{ taught }} taught by me)
+    </p>
+
+    <p>
+        Test pictures: {{ total }} |
+        Features: 64 (8 × 8) |
+        K: 3
+    </p>
+
+    <h2>Accuracy: {{ accuracy }}%</h2>
+
+    <p>
+        Correct: {{ correct }} |
+        Wrong: {{ total - correct }}
+    </p>
+
+    <h3>Confusion Matrix (row = real, column = guess)</h3>
+
+    <table>
+        <tr>
+            <th></th>
+            {% for i in range(10) %}
+                <th>{{ i }}</th>
+            {% endfor %}
+        </tr>
+
+        {% for row in matrix %}
+            {% set real = loop.index0 %}
+
+            <tr>
+                <th>{{ real }}</th>
+
+                {% for n in row %}
+                    <td class="{% if n == 0 %}zero{% elif loop.index0 == real %}correct{% else %}wrong{% endif %}">
+                        {{ n }}
+                    </td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </table>
+
+    <p>
+        <a href="/">Back to drawing</a>
+    </p>
+
+</body>
+</html>

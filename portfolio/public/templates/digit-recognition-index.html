@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digit Recognizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* a squared maths exercise book: blue pen, red marking */
+  :root { --paper:#fbfcfe; --line:#d3e2f4; --ink:#17306b; --red:#cc2f28; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--ink); font:18px/1.5 "Atkinson Hyperlegible", Verdana, sans-serif;
+         background: var(--paper) linear-gradient(var(--line) 1px, transparent 1px) 0 0/28px 28px;
+         background-image: linear-gradient(var(--line) 1px, transparent 1px),
+                           linear-gradient(90deg, var(--line) 1px, transparent 1px); }
+  main { max-width:760px; margin:auto; padding:28px 20px 56px 44px; position:relative; min-height:100vh; }
+  main::before { content:""; position:absolute; top:0; bottom:0; left:22px; border-left:2px solid var(--red); opacity:.5; }
+  h1, .hand { font-family:Kalam, cursive; }
+  h1 { font-size:2.6rem; line-height:1.2; margin:0 0 4px; }
+  a { color:var(--ink); }
+  .sheet { display:flex; flex-wrap:wrap; gap:28px; margin-top:28px; align-items:flex-start; }
+  .left, .right { flex:1 1 280px; min-width:0; }
+  .box { border:3px solid var(--ink); width:100%; max-width:286px; aspect-ratio:1; }
+  canvas#c { width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
+  button { font:700 17px "Atkinson Hyperlegible", Verdana, sans-serif; color:var(--ink); background:var(--paper);
+           border:2px solid var(--ink); padding:8px 18px; margin:10px 6px 0 0; cursor:pointer; }
+  button:hover { background:var(--line); }
+  button:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+  #predict { background:var(--ink); color:white; }
+  #big { font:700 110px/1 Kalam, cursive; color:var(--red); width:150px; height:150px;
+         display:flex; align-items:center; justify-content:center; border:4px solid transparent; border-radius:50%; }
+  #big.marked { border-color:var(--red); transform:rotate(-6deg); animation:mark .35s ease-out; }
+  @keyframes mark { from { transform:scale(1.5) rotate(8deg); opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { #big.marked { animation:none; } }
+  figure { display:inline-block; margin:0 12px 0 0; text-align:center; font-size:15px; }
+  figure canvas { width:72px; height:72px; image-rendering:pixelated; border:1px solid var(--ink); }
+  .digit { width:42px; padding:8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Can I read your handwriting?</h1>
+  <div>Write a <b class="hand" id="target"></b> in the box. Points: <b id="score">0</b>.
+    <a href="/dashboard">See how well I score</a></div>
+
+  <div class="sheet">
+    <div class="left">
+      <div class="box"><canvas id="c" width="280" height="280" aria-label="Drawing box"></canvas></div>
+      <button id="predict">Read my digit</button>
+      <button id="clear">Rub out</button>
+    </div>
+    <div class="right" aria-live="polite">
+      <div id="big"></div>
+      <p id="status">My answer appears here.</p>
+      <div id="near"></div>
+    </div>
+  </div>
+
+  <p style="margin-top:32px">Did I get it wrong? Choose the right digit and I’ll remember your drawing.</p>
+  <div id="teach"></div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const c = $("c"), ctx = c.getContext("2d");
+  let drawing = false, score = 0, target, won;
+
+  ctx.strokeStyle = "#17306b";
+  ctx.lineWidth = 32;
+  ctx.lineCap = ctx.lineJoin = "round";
+
+  function newTarget() {
+    target = Math.floor(Math.random() * 10);
+    won = false;
+    $("target").textContent = target;
+  }
+
+  const point = e => [e.offsetX * 280 / c.clientWidth, e.offsetY * 280 / c.clientHeight];
+
+  c.onpointerdown = e => {
+    drawing = true;
+    c.setPointerCapture(e.pointerId);
+    ctx.beginPath();
+    ctx.moveTo(...point(e));
+  };
+  c.onpointermove = e => {
+    if (!drawing) return;
+    ctx.lineTo(...point(e));
+    ctx.stroke();
+  };
+  window.onpointerup = () => drawing = false;
+
+  async function send(url, extra = {}) {
+    const data = ctx.getImageData(0, 0, 280, 280).data;
+    const pixels = [];
+    // every 4th value is "how much ink is here", whatever the pen colour
+    for (let i = 3; i < data.length; i += 4) pixels.push(data[i]);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pixels, ...extra })
+    });
+    return res.json();
+  }
+
+  function reset() {
+    ctx.clearRect(0, 0, 280, 280);
+    $("big").textContent = "";
+    $("big").className = "";
+    $("near").innerHTML = "";
+    $("status").textContent = "My answer appears here.";
+  }
+
+  $("clear").onclick = () => {
+    reset();
+    if (won) newTarget();
+  };
+
+  $("predict").onclick = async () => {
+    const out = await send("/predict");
+    if (!out.images) { $("status").textContent = out.message; return; }
+
+    const guess = Number(out.message.match(/\d/)[0]);
+    const votes = JSON.parse(out.message.match(/\[.*\]/)[0]);
+
+    $("big").className = "";
+    void $("big").offsetWidth;
+    $("big").className = "marked";
+    $("big").textContent = guess;
+
+    let text = "These are the closest pictures I know:";
+    if (guess === target && !won) {
+      won = true;
+      $("score").textContent = ++score;
+      text = "A point for you. Rub out to get the next digit.";
+    }
+    $("status").textContent = text;
+
+    $("near").innerHTML = "";
+    out.images.forEach((img, n) => {
+      const fig = document.createElement("figure");
+      const s = document.createElement("canvas");
+      s.width = s.height = 8;
+      const g = s.getContext("2d");
+      img.forEach((v, i) => {
+        g.fillStyle = `rgba(23,48,107,${v / 16})`;
+        g.fillRect(i % 8, Math.floor(i / 8), 1, 1);
+      });
+      const cap = document.createElement("figcaption");
+      cap.textContent = `says ${votes[n]}`;
+      fig.append(s, cap);
+      $("near").appendChild(fig);
+    });
+  };
+
+  for (let d = 0; d < 10; d++) {
+    const b = document.createElement("button");
+    b.textContent = d;
+    b.className = "digit";
+    b.onclick = async () => {
+      const out = await send("/teach", { label: d });
+      $("status").textContent = out.message;
+    };
+    $("teach").appendChild(b);
+  }
+
+  newTarget();
+</script>
+</body>
+</html>
