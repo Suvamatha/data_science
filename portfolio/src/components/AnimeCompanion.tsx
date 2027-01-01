@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   COMPANION_PROFILES,
-  type CompanionExpression,
+  type CompanionEvent,
   type CompanionId,
 } from '../data/companionConfig';
-import { COMPANION_EXPRESSION_ASSETS, COMPANION_PORTRAITS } from '../data/companionAssets';
-import { CLICK_DIALOGUES, getContextualDialogue } from '../data/companionDialogues';
+import { COMPANION_PORTRAITS, getCompanionArtwork } from '../data/companionAssets';
+import { eventFromScreen, resolveCompanionState } from '../data/companionPoseSystem';
 import type { ScreenId } from '../types/portfolio';
 import { CharacterSwitcher } from './CharacterSwitcher';
 import { SpeechBubble } from './SpeechBubble';
@@ -16,6 +16,9 @@ interface AnimeCompanionProps {
   screen: ScreenId;
   activeWorldId?: string;
   activeProjectName?: string;
+  activeEvent?: CompanionEvent | null;
+  eventVariation?: number;
+  onTriggerEvent?: (event: CompanionEvent) => void;
   variant: 'hero' | 'panel' | 'compact';
   onInteractSound?: () => void;
 }
@@ -26,72 +29,63 @@ export const AnimeCompanion: React.FC<AnimeCompanionProps> = ({
   screen,
   activeWorldId,
   activeProjectName,
+  activeEvent,
+  eventVariation = 0,
+  onTriggerEvent,
   variant,
   onInteractSound,
 }) => {
-  const [clickCount, setClickCount] = useState(0);
-  const [overrideDialogue, setOverrideDialogue] = useState<{
-    text: string;
-    expression: CompanionExpression;
-  } | null>(null);
   const [minimized, setMinimized] = useState(false);
   const [bouncing, setBouncing] = useState(false);
 
-  // Reset click override when navigation context or companion changes
-  useEffect(() => {
-    setOverrideDialogue(null);
-  }, [companionId, screen, activeWorldId, activeProjectName]);
-
   const profile = COMPANION_PROFILES[companionId];
-  const contextual = getContextualDialogue(companionId, {
-    screen,
-    worldId: activeWorldId,
+  const resolvedEvent = activeEvent ?? eventFromScreen(screen, activeWorldId);
+  const state = resolveCompanionState(companionId, resolvedEvent, {
     projectName: activeProjectName,
+    variationIndex: eventVariation,
   });
 
-  const activeDialogue = overrideDialogue ?? contextual;
-  const activeImage = COMPANION_EXPRESSION_ASSETS[companionId][activeDialogue.expression];
+  const activeImage = getCompanionArtwork(companionId, state.pose, state.expression);
   const isCyan = profile.accentColor === 'cyan';
 
   const handleCharacterClick = () => {
     onInteractSound?.();
-    const list = CLICK_DIALOGUES[companionId];
-    const next = list[clickCount % list.length];
-    setOverrideDialogue(next);
-    setClickCount((c) => c + 1);
+    onTriggerEvent?.('companion_clicked');
     setMinimized(false);
     setBouncing(true);
-    window.setTimeout(() => setBouncing(false), 320);
+    window.setTimeout(() => setBouncing(false), 300);
   };
+
+  const handleSwitch = (id: CompanionId) => {
+    if (id === companionId) return;
+    onInteractSound?.();
+    onChangeCompanion(id);
+  };
+
+  const poseLabel = `${state.pose.replace(/_/g, ' ')} • ${state.expression}`;
 
   if (variant === 'hero') {
     return (
       <div className="flex w-full max-w-sm flex-col items-center gap-3">
-        {/* Character Switcher */}
         <CharacterSwitcher
           selectedId={companionId}
-          onSelect={(id) => {
-            onInteractSound?.();
-            onChangeCompanion(id);
-          }}
+          onSelect={handleSwitch}
           portraits={COMPANION_PORTRAITS}
         />
 
-        {/* Speech Bubble */}
         <div className="w-full">
           <SpeechBubble
             profile={profile}
-            message={activeDialogue.text}
+            message={state.text}
             minimized={minimized}
             onToggleMinimize={() => setMinimized((m) => !m)}
           />
         </div>
 
-        {/* Half-Body 2D Anime Illustration */}
         <button
           type="button"
           onClick={handleCharacterClick}
-          aria-label={`Interact with ${profile.fullName} (${activeDialogue.expression} expression)`}
+          aria-label={`Interact with ${profile.fullName} (${poseLabel})`}
           className={`glass-panel corner-brackets group relative flex h-[310px] w-[250px] items-end justify-center overflow-hidden rounded-2xl border transition-all duration-300 hover:scale-[1.01] sm:h-[350px] sm:w-[285px] ${
             isCyan
               ? 'border-cyan-400/45 shadow-[0_0_28px_rgba(34,211,238,0.2)]'
@@ -104,22 +98,21 @@ export const AnimeCompanion: React.FC<AnimeCompanionProps> = ({
             }`}
           />
           <img
-            key={`${companionId}-${activeDialogue.expression}`}
+            key={`${companionId}-${state.pose}-${state.expression}`}
             src={activeImage}
-            alt={`${profile.fullName} (${activeDialogue.expression})`}
-            className={`animate-float-slow relative z-10 h-[96%] w-auto object-contain object-bottom transition-all duration-300 ${
+            alt={`${profile.fullName} — ${poseLabel}`}
+            className={`animate-float-slow animate-screen-enter relative z-10 h-[96%] w-auto object-contain object-bottom transition-all duration-300 ${
               bouncing ? '-translate-y-2 scale-[1.03]' : ''
             }`}
           />
-          <span className="absolute right-2.5 bottom-2 z-20 rounded border border-slate-700/80 bg-slate-950/80 px-2 py-0.5 font-mono-tech text-[10px] text-slate-300 opacity-85 transition-opacity group-hover:opacity-100">
-            {activeDialogue.expression.toUpperCase()} • CLICK ME
+          <span className="absolute right-2.5 bottom-2 z-20 rounded border border-slate-700/80 bg-slate-950/80 px-2 py-0.5 font-mono-tech text-[10px] text-slate-300 uppercase opacity-90">
+            {poseLabel}
           </span>
         </button>
       </div>
     );
   }
 
-  // Panel / Compact variant for World Selection, Project Selection, Project Inspection
   const isCompact = variant === 'compact';
 
   return (
@@ -134,16 +127,16 @@ export const AnimeCompanion: React.FC<AnimeCompanionProps> = ({
         <button
           type="button"
           onClick={handleCharacterClick}
-          aria-label={`Interact with ${profile.fullName}`}
+          aria-label={`Interact with ${profile.fullName} (${poseLabel})`}
           className={`relative shrink-0 overflow-hidden rounded-xl border bg-slate-950/80 transition-transform hover:scale-105 ${
             isCompact ? 'h-16 w-16 sm:h-20 sm:w-20' : 'h-20 w-20 sm:h-24 sm:w-24'
           } ${isCyan ? 'border-cyan-400/50' : 'border-purple-400/50'}`}
         >
           <img
-            key={`${companionId}-${activeDialogue.expression}`}
+            key={`${companionId}-${state.pose}-${state.expression}`}
             src={activeImage}
-            alt={`${profile.fullName} (${activeDialogue.expression})`}
-            className={`h-full w-full object-cover object-top transition-all duration-300 ${
+            alt={`${profile.fullName} — ${poseLabel}`}
+            className={`animate-screen-enter h-full w-full object-cover object-top transition-all duration-300 ${
               bouncing ? 'scale-105' : ''
             }`}
           />
@@ -152,23 +145,21 @@ export const AnimeCompanion: React.FC<AnimeCompanionProps> = ({
         <div className="min-w-0 flex-1">
           <SpeechBubble
             profile={profile}
-            message={activeDialogue.text}
+            message={state.text}
             minimized={minimized}
             onToggleMinimize={() => setMinimized((m) => !m)}
           />
         </div>
       </div>
 
-      <div className="flex shrink-0 justify-end">
+      <div className="flex shrink-0 flex-col items-end gap-1.5">
         <CharacterSwitcher
           compact
           selectedId={companionId}
-          onSelect={(id) => {
-            onInteractSound?.();
-            onChangeCompanion(id);
-          }}
+          onSelect={handleSwitch}
           portraits={COMPANION_PORTRAITS}
         />
+        <span className="font-mono-tech text-[10px] text-slate-400 uppercase">{poseLabel}</span>
       </div>
     </div>
   );

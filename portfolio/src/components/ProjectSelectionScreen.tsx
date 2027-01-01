@@ -8,7 +8,7 @@ import {
   Sparkles,
   Terminal,
 } from 'lucide-react';
-import type { CompanionId } from '../data/companionConfig';
+import type { CompanionEvent, CompanionId } from '../data/companionConfig';
 import type { Project, World } from '../types/portfolio';
 import { AnimeCompanion } from './AnimeCompanion';
 import { ProjectIllustration } from './ProjectIllustration';
@@ -23,6 +23,9 @@ interface ProjectSelectionScreenProps {
   onOpenProject: (projectId: string) => void;
   companionId: CompanionId;
   onChangeCompanion: (id: CompanionId) => void;
+  activeEvent?: CompanionEvent | null;
+  eventVariation?: number;
+  onTriggerEvent?: (event: CompanionEvent) => void;
   onCompanionInteract?: () => void;
 }
 
@@ -36,6 +39,9 @@ export const ProjectSelectionScreen: React.FC<ProjectSelectionScreenProps> = ({
   onOpenProject,
   companionId,
   onChangeCompanion,
+  activeEvent,
+  eventVariation,
+  onTriggerEvent,
   onCompanionInteract,
 }) => {
   const filteredProjects =
@@ -115,6 +121,10 @@ export const ProjectSelectionScreen: React.FC<ProjectSelectionScreenProps> = ({
           onChangeCompanion={onChangeCompanion}
           screen="projects"
           activeWorldId={world.id}
+          activeProjectName={activeProject?.name}
+          activeEvent={activeEvent}
+          eventVariation={eventVariation}
+          onTriggerEvent={onTriggerEvent}
           variant="compact"
           onInteractSound={onCompanionInteract}
         />

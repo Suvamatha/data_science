@@ -1,4 +1,8 @@
-import type { CompanionExpression, CompanionId } from './companionConfig';
+import type {
+  CompanionExpression,
+  CompanionId,
+  CompanionPose,
+} from './companionConfig';
 
 import mikasaNeutral from '../assets/companions/mikasa/neutral.png';
 
@@ -12,11 +16,6 @@ export const COMPANION_PORTRAITS: Record<CompanionId, string> = {
   hinata: hinataSmiling,
 };
 
-/**
- * Maps each character + expression to its PNG asset.
- * Note: Mikasa's 5 expression variants and Hinata's happy/blushing variants
- * fall back to the closest generated illustration until those 7 PNGs are added.
- */
 export const COMPANION_EXPRESSION_ASSETS: Record<
   CompanionId,
   Record<CompanionExpression, string>
@@ -37,4 +36,54 @@ export const COMPANION_EXPRESSION_ASSETS: Record<
     thinking: hinataThinking,
     blushing: hinataSmiling,
   },
+};
+
+/**
+ * Resolves the best available 2D illustration for a (companion, pose, expression).
+ * Dedicated pose PNGs can be registered here as they are added; until then,
+ * it resolves to the character's matching expression illustration without fake filters.
+ */
+const POSE_ASSET_OVERRIDES: Partial<
+  Record<CompanionId, Partial<Record<CompanionPose, string>>>
+> = {};
+
+export function getCompanionArtwork(
+  companionId: CompanionId,
+  pose: CompanionPose,
+  expression: CompanionExpression,
+): string {
+  const poseMatch = POSE_ASSET_OVERRIDES[companionId]?.[pose];
+  if (poseMatch) return poseMatch;
+  return COMPANION_EXPRESSION_ASSETS[companionId][expression];
+}
+
+export const ARTWORK_INVENTORY = {
+  available: [
+    'mikasa/neutral.png',
+    'hinata/neutral.png',
+    'hinata/smiling.png',
+    'hinata/surprised.png',
+    'hinata/thinking.png',
+  ],
+  missingExpressions: [
+    'mikasa/happy.png',
+    'mikasa/smiling.png',
+    'mikasa/surprised.png',
+    'mikasa/thinking.png',
+    'mikasa/blushing.png',
+    'hinata/happy.png',
+    'hinata/blushing.png',
+  ],
+  missingPoses: [
+    'mikasa/arms_crossed.png',
+    'mikasa/confident.png',
+    'mikasa/thinking.png',
+    'mikasa/protective.png',
+    'mikasa/waving.png',
+    'hinata/shy_hands_together.png',
+    'hinata/happy.png',
+    'hinata/thinking.png',
+    'hinata/waving.png',
+    'hinata/encouraging.png',
+  ],
 };

@@ -7,7 +7,7 @@ import {
   Layers,
   Terminal,
 } from 'lucide-react';
-import type { CompanionId } from '../data/companionConfig';
+import type { CompanionEvent, CompanionId } from '../data/companionConfig';
 import type { Project, World } from '../types/portfolio';
 import { AnimeCompanion } from './AnimeCompanion';
 
@@ -19,6 +19,9 @@ interface WorldSelectionScreenProps {
   onSelectWorld: (worldId: string) => void;
   companionId: CompanionId;
   onChangeCompanion: (id: CompanionId) => void;
+  activeEvent?: CompanionEvent | null;
+  eventVariation?: number;
+  onTriggerEvent?: (event: CompanionEvent) => void;
   onCompanionInteract?: () => void;
 }
 
@@ -30,6 +33,9 @@ export const WorldSelectionScreen: React.FC<WorldSelectionScreenProps> = ({
   onSelectWorld,
   companionId,
   onChangeCompanion,
+  activeEvent,
+  eventVariation,
+  onTriggerEvent,
   onCompanionInteract,
 }) => {
   return (
@@ -55,6 +61,9 @@ export const WorldSelectionScreen: React.FC<WorldSelectionScreenProps> = ({
           onChangeCompanion={onChangeCompanion}
           screen="worlds"
           activeWorldId={focusedWorldId}
+          activeEvent={activeEvent}
+          eventVariation={eventVariation}
+          onTriggerEvent={onTriggerEvent}
           variant="panel"
           onInteractSound={onCompanionInteract}
         />

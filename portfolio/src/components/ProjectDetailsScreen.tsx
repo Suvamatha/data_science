@@ -10,7 +10,7 @@ import {
   Rocket,
   Sparkles,
 } from 'lucide-react';
-import type { CompanionId } from '../data/companionConfig';
+import type { CompanionEvent, CompanionId } from '../data/companionConfig';
 import type { Project, World } from '../types/portfolio';
 import { AnimeCompanion } from './AnimeCompanion';
 import { ProjectIllustration } from './ProjectIllustration';
@@ -21,6 +21,9 @@ interface ProjectDetailsScreenProps {
   project: Project;
   companionId: CompanionId;
   onChangeCompanion: (id: CompanionId) => void;
+  activeEvent?: CompanionEvent | null;
+  eventVariation?: number;
+  onTriggerEvent?: (event: CompanionEvent) => void;
   onCompanionInteract?: () => void;
 }
 
@@ -29,6 +32,9 @@ export const ProjectDetailsScreen: React.FC<ProjectDetailsScreenProps> = ({
   project,
   companionId,
   onChangeCompanion,
+  activeEvent,
+  eventVariation,
+  onTriggerEvent,
   onCompanionInteract,
 }) => {
   const subcat = world.subcategories.find((s) => s.id === project.subcategoryId);
@@ -101,7 +107,7 @@ export const ProjectDetailsScreen: React.FC<ProjectDetailsScreenProps> = ({
 
       {/* Actual Application Showcase (Screenshots, Live Flask App, Original HTML Template) */}
       <section className="mb-8">
-        <ProjectShowcase project={project} />
+        <ProjectShowcase project={project} onCompanionEvent={onTriggerEvent} />
       </section>
 
       {/* Companion Context Panel (Compact & Unobtrusive) */}
@@ -112,6 +118,9 @@ export const ProjectDetailsScreen: React.FC<ProjectDetailsScreenProps> = ({
           screen="details"
           activeWorldId={world.id}
           activeProjectName={project.name}
+          activeEvent={activeEvent}
+          eventVariation={eventVariation}
+          onTriggerEvent={onTriggerEvent}
           variant="compact"
           onInteractSound={onCompanionInteract}
         />

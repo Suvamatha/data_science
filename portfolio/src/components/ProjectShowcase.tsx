@@ -10,15 +10,20 @@ import {
   ServerOff,
   Terminal,
 } from 'lucide-react';
+import type { CompanionEvent } from '../data/companionConfig';
 import type { Project } from '../types/portfolio';
 
 interface ProjectShowcaseProps {
   project: Project;
+  onCompanionEvent?: (event: CompanionEvent) => void;
 }
 
 type ShowcaseTab = 'live' | 'screenshots' | 'html';
 
-export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ project }) => {
+export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({
+  project,
+  onCompanionEvent,
+}) => {
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('live');
   const [activeScreenshotIdx, setActiveScreenshotIdx] = useState(0);
   const [activeTemplateIdx, setActiveTemplateIdx] = useState(0);
@@ -50,12 +55,14 @@ export const ProjectShowcase: React.FC<ProjectShowcaseProps> = ({ project }) => 
     try {
       await fetch(urlToCheck, { mode: 'no-cors', signal: controller.signal });
       setBackendStatus('online');
+      onCompanionEvent?.('live_preview');
     } catch {
       setBackendStatus('offline');
+      onCompanionEvent?.('preview_offline');
     } finally {
       window.clearTimeout(timer);
     }
-  }, []);
+  }, [onCompanionEvent]);
 
   useEffect(() => {
     if (activeTab === 'live' && backendStatus === 'idle') {

@@ -8,6 +8,7 @@ import { WorldSelectionScreen } from './components/WorldSelectionScreen';
 import {
   COMPANION_STORAGE_KEY,
   DEFAULT_COMPANION_ID,
+  type CompanionEvent,
   type CompanionId,
 } from './data/companionConfig';
 import { PLAYER_PROFILE, PROJECTS, WORLDS } from './data/questData';
@@ -34,9 +35,18 @@ export function App() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>(PROJECTS[0].id);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [companionId, setCompanionId] = useState<CompanionId>(loadSavedCompanion);
+  const [companionEvent, setCompanionEvent] = useState<CompanionEvent | null>(null);
+  const [eventVariation, setEventVariation] = useState<number>(0);
+
+  const triggerCompanionEvent = useCallback((event: CompanionEvent | null) => {
+    setCompanionEvent(event);
+    setEventVariation((v) => v + 1);
+  }, []);
 
   const handleChangeCompanion = useCallback((id: CompanionId) => {
     setCompanionId(id);
+    setCompanionEvent('companion_switched');
+    setEventVariation((v) => v + 1);
     try {
       window.localStorage.setItem(COMPANION_STORAGE_KEY, id);
     } catch {
@@ -80,11 +90,13 @@ export function App() {
 
   const handleStart = useCallback(() => {
     soundEngine.play('confirm');
+    setCompanionEvent(null);
     setScreen('worlds');
   }, []);
 
   const handleSelectWorld = useCallback((worldId: string) => {
     soundEngine.play('confirm');
+    setCompanionEvent(null);
     setFocusedWorldId(worldId);
     setActiveWorldId(worldId);
     setSelectedSubcategoryId('all');
@@ -98,16 +110,19 @@ export function App() {
   const handleSelectProject = useCallback((projectId: string) => {
     soundEngine.play('select');
     setSelectedProjectId(projectId);
-  }, []);
+    triggerCompanionEvent('project_select');
+  }, [triggerCompanionEvent]);
 
   const handleOpenProject = useCallback((projectId: string) => {
     soundEngine.play('confirm');
+    setCompanionEvent(null);
     setSelectedProjectId(projectId);
     setScreen('details');
   }, []);
 
   const handleBack = useCallback(() => {
     soundEngine.play('back');
+    setCompanionEvent(null);
     setScreen((prev) => {
       if (prev === 'details') return 'projects';
       if (prev === 'projects') return 'worlds';
@@ -232,6 +247,9 @@ export function App() {
           onToggleSound={handleToggleSound}
           companionId={companionId}
           onChangeCompanion={handleChangeCompanion}
+          activeEvent={companionEvent}
+          eventVariation={eventVariation}
+          onTriggerEvent={triggerCompanionEvent}
           onCompanionInteract={() => soundEngine.play('select')}
         />
       ) : (
@@ -251,12 +269,16 @@ export function App() {
                 onFocusWorld={(id) => {
                   if (id !== focusedWorldId) {
                     soundEngine.play('hover');
+                    setCompanionEvent(null);
                     setFocusedWorldId(id);
                   }
                 }}
                 onSelectWorld={handleSelectWorld}
                 companionId={companionId}
                 onChangeCompanion={handleChangeCompanion}
+                activeEvent={companionEvent}
+                eventVariation={eventVariation}
+                onTriggerEvent={triggerCompanionEvent}
                 onCompanionInteract={() => soundEngine.play('select')}
               />
             )}
@@ -275,6 +297,9 @@ export function App() {
                 onOpenProject={handleOpenProject}
                 companionId={companionId}
                 onChangeCompanion={handleChangeCompanion}
+                activeEvent={companionEvent}
+                eventVariation={eventVariation}
+                onTriggerEvent={triggerCompanionEvent}
                 onCompanionInteract={() => soundEngine.play('select')}
               />
             )}
@@ -285,6 +310,9 @@ export function App() {
                 project={activeProject}
                 companionId={companionId}
                 onChangeCompanion={handleChangeCompanion}
+                activeEvent={companionEvent}
+                eventVariation={eventVariation}
+                onTriggerEvent={triggerCompanionEvent}
                 onCompanionInteract={() => soundEngine.play('select')}
               />
             )}

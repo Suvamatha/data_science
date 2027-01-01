@@ -8,6 +8,39 @@ export type CompanionExpression =
   | 'thinking'
   | 'blushing';
 
+export type MikasaPose =
+  | 'neutral_standing'
+  | 'arms_crossed'
+  | 'confident'
+  | 'thinking'
+  | 'protective'
+  | 'waving';
+
+export type HinataPose =
+  | 'neutral_standing'
+  | 'shy_hands_together'
+  | 'happy'
+  | 'thinking'
+  | 'waving'
+  | 'encouraging';
+
+export type CompanionPose = MikasaPose | HinataPose;
+
+export type CompanionEvent =
+  | 'landing'
+  | 'worlds'
+  | 'world_python'
+  | 'world_data_science'
+  | 'projects'
+  | 'project_select'
+  | 'project_details'
+  | 'live_preview'
+  | 'preview_offline'
+  | 'student_success'
+  | 'digit_predicted'
+  | 'companion_switched'
+  | 'companion_clicked';
+
 export interface CompanionProfile {
   id: CompanionId;
   name: string;
@@ -24,7 +57,7 @@ export const COMPANION_PROFILES: Record<CompanionId, CompanionProfile> = {
     name: 'Mikasa',
     fullName: 'Mikasa Ackerman',
     series: 'Attack on Titan',
-    personality: ['Calm', 'Confident', 'Protective', 'Direct'],
+    personality: ['Calm', 'Confident', 'Protective', 'Direct', 'Occasionally teasing'],
     accentColor: 'cyan',
     tagline: 'Tactical & Focused Guide',
   },
@@ -33,7 +66,7 @@ export const COMPANION_PROFILES: Record<CompanionId, CompanionProfile> = {
     name: 'Hinata',
     fullName: 'Hinata Hyuga',
     series: 'Naruto',
-    personality: ['Sweet', 'Shy', 'Friendly', 'Encouraging'],
+    personality: ['Sweet', 'Shy', 'Friendly', 'Encouraging', 'Gentle'],
     accentColor: 'purple',
     tagline: 'Gentle & Encouraging Guide',
   },

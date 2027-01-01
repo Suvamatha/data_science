@@ -10,7 +10,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { CompanionId } from '../data/companionConfig';
+import type { CompanionEvent, CompanionId } from '../data/companionConfig';
 import type { PlayerProfile } from '../types/portfolio';
 import { AnimeCompanion } from './AnimeCompanion';
 
@@ -23,6 +23,9 @@ interface LandingScreenProps {
   onToggleSound: () => void;
   companionId: CompanionId;
   onChangeCompanion: (id: CompanionId) => void;
+  activeEvent?: CompanionEvent | null;
+  eventVariation?: number;
+  onTriggerEvent?: (event: CompanionEvent) => void;
   onCompanionInteract?: () => void;
 }
 
@@ -35,6 +38,9 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   onToggleSound,
   companionId,
   onChangeCompanion,
+  activeEvent,
+  eventVariation,
+  onTriggerEvent,
   onCompanionInteract,
 }) => {
   return (
@@ -104,6 +110,9 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             companionId={companionId}
             onChangeCompanion={onChangeCompanion}
             screen="landing"
+            activeEvent={activeEvent}
+            eventVariation={eventVariation}
+            onTriggerEvent={onTriggerEvent}
             variant="hero"
             onInteractSound={onCompanionInteract}
           />
